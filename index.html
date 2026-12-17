@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>도트 찌낚시 — Retro Pixel Fishing</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="hud-stats" aria-label="환경 및 낚시 기록">
+        <button id="env-btn" class="pixel-btn env-btn" type="button" aria-label="시간대 및 날씨 변경" title="클릭하여 시간대·날씨 변경">
+          <canvas id="env-icon-canvas" class="env-icon-canvas" width="16" height="16"></canvas>
+          <span id="env-label" class="env-label">낮 · 맑음</span>
+        </button>
+        <div class="pixel-badge stat-pill">
+          <span class="stat-label">총 성공</span>
+          <span id="total-catches-value" class="stat-value">0</span>
+        </div>
+        <div class="pixel-badge stat-pill">
+          <span class="stat-label">도감</span>
+          <span id="collection-progress-value" class="stat-value">0/20</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="mute-btn" class="pixel-btn icon-btn" type="button" aria-label="사운드 켜기/끄기" title="사운드 켜기/끄기">
+          <span id="mute-icon" aria-hidden="true">🔊</span>
+          <span id="mute-label" class="btn-text">소리 켬</span>
+        </button>
+        <button id="encyclopedia-btn" class="pixel-btn primary-btn" type="button">
+          <span aria-hidden="true">📖</span>
+          <span>도감</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Pixel Canvas Viewport -->
+    <main id="game-stage" class="game-stage" role="application" aria-label="픽셀 아트 낚시 게임 화면">
+      <div id="canvas-frame" class="canvas-frame">
+        <canvas id="game-canvas" width="160" height="120"></canvas>
+
+        <!-- Prompt & Status Banner Overlay -->
+        <div id="status-banner" class="status-banner" aria-live="polite">
+          <p id="status-text" class="status-text">클릭해서 낚시찌 던지기</p>
+          <p id="status-subtext" class="status-subtext">마우스 클릭 또는 SPACE</p>
+        </div>
+
+        <!-- Reaction Feedback Toast -->
+        <div id="feedback-toast" class="feedback-toast hidden" aria-live="assertive"></div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls Hint -->
+    <footer class="hud-bottom">
+      <div class="pixel-badge hint-pill">
+        <span>조작: 화면 클릭 또는 <kbd>SPACE</kbd></span>
+        <span class="divider">|</span>
+        <span>진짜 입질(!)일 때 빠르게 반응하세요!</span>
+      </div>
+    </footer>
+
+    <!-- Catch Result Popup Modal -->
+    <div id="catch-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="catch-fish-name">
+      <div class="pixel-panel catch-card">
+        <div class="catch-card-header">
+          <span id="catch-rarity-badge" class="rarity-badge rarity-common">일반</span>
+          <span id="catch-golden-badge" class="golden-badge hidden">✨ 황금 찌</span>
+          <span id="catch-new-badge" class="new-badge hidden">NEW!</span>
+          <span id="catch-record-badge" class="record-badge hidden">신기록!</span>
+        </div>
+
+        <div class="catch-sprite-box">
+          <canvas id="catch-fish-canvas" width="24" height="16"></canvas>
+        </div>
+
+        <h2 id="catch-fish-name" class="catch-fish-name">붕어</h2>
+        <p id="catch-fish-desc" class="catch-fish-desc">잔잔한 호수에서 흔히 만나는 친구.</p>
+
+        <div class="catch-metrics">
+          <div class="metric-item">
+            <span class="metric-label">크기</span>
+            <span id="catch-fish-size" class="metric-value">21.4 cm</span>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">반응 속도</span>
+            <span id="catch-reaction-time" class="metric-value">0.32s</span>
+          </div>
+        </div>
+
+        <p id="catch-bonus-note" class="catch-bonus-note hidden">⚡ 빠른 반응 보너스 적용!</p>
+
+        <button id="catch-close-btn" class="pixel-btn confirm-btn" type="button">
+          다시 낚기 (클릭 / SPACE)
+        </button>
+      </div>
+    </div>
+
+    <!-- Fish Encyclopedia Modal -->
+    <div id="encyclopedia-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="encyclopedia-title">
+      <div class="pixel-panel encyclopedia-panel">
+        <div class="encyclopedia-header">
+          <div>
+            <h2 id="encyclopedia-title" class="encyclopedia-title">물고기 도감</h2>
+            <p id="encyclopedia-summary" class="encyclopedia-summary">발견 0 / 10종 · 총 0마리 낚음</p>
+          </div>
+          <button id="encyclopedia-close-btn" class="pixel-btn close-btn" type="button" aria-label="도감 닫기">✕</button>
+        </div>
+
+        <div id="encyclopedia-grid" class="encyclopedia-grid">
+          <!-- Populated dynamically by game.js -->
+        </div>
+
+        <div class="encyclopedia-footer">
+          <button id="reset-records-btn" class="pixel-btn danger-btn" type="button">
+            기록·도감 초기화
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="reset-confirm-modal" class="modal-overlay confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="reset-confirm-message">
+      <div class="pixel-panel reset-confirm-card">
+        <p class="reset-confirm-icon" aria-hidden="true">⚠️</p>
+        <h3 id="reset-confirm-message" class="reset-confirm-title">정말 모든 낚시 기록과 도감을 초기화할까요?</h3>
+        <p class="reset-confirm-desc">잡은 물고기, 최대 크기, 잡은 횟수 및 총 낚시 성공 횟수가 모두 삭제됩니다.</p>
+        <div class="reset-confirm-actions">
+          <button id="reset-cancel-btn" class="pixel-btn" type="button">취소</button>
+          <button id="reset-confirm-btn" class="pixel-btn danger-confirm-btn" type="button">초기화</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
